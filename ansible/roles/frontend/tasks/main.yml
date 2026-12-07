@@ -1,0 +1,45 @@
+- name: Check that the internal ALB address is known
+  ansible.builtin.assert:
+    that: app_alb_dns | length > 0
+    fail_msg: "app_alb_dns is empty: regenerate the inventory with scripts/generate_inventory.py"
+
+# The yum module needs Python 2 bindings on Amazon Linux 2, so use the CLI instead.
+- name: Install Nginx from amazon-linux-extras
+  ansible.builtin.command: amazon-linux-extras install -y nginx1
+  args:
+    creates: /usr/sbin/nginx
+
+- name: Create web root
+  ansible.builtin.file:
+    path: "{{ frontend_web_root }}"
+    state: directory
+    mode: "0755"
+
+- name: Deploy static frontend
+  ansible.builtin.copy:
+    src: "{{ frontend_src_dir }}/"
+    dest: "{{ frontend_web_root }}/"
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Configure Nginx (static site + /api/ reverse proxy)
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    mode: "0644"
+    validate: nginx -t -c %s
+  notify: Reload nginx
+
+- name: Enable and start Nginx
+  ansible.builtin.systemd:
+    name: nginx
+    enabled: true
+    state: started
+
+- name: Apply pending config changes before checking
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify Nginx health endpoint
+  ansible.builtin.uri:
+    url: http://127.0.0.1/nginx-health
+    status_code: 200

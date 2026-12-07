@@ -1,0 +1,22 @@
+app_name: web-app-flask
+app_user: webapp
+app_home: /opt/web-app-flask
+app_venv: "{{ app_home }}/venv"
+app_config_dir: /etc/web-app-flask
+app_python: /usr/bin/python3.8
+
+# Source code: in push mode this path is on your laptop, in pull mode it is the
+# ansible-pull checkout on the instance. Both resolve relative to the playbook.
+app_src_dir: "{{ playbook_dir }}/../web-app-flask"
+
+# Gunicorn: (2 x vCPU) + 1 is the usual starting point; t3.micro has 2 vCPUs.
+gunicorn_workers: 5
+gunicorn_timeout: 30
+
+app_log_level: INFO
+app_seed_items: "Laptop,Keyboard,Mouse,Monitor,Headphones,Webcam"
+
+# DB settings are read from SSM Parameter Store at <ssm_prefix>/db/<key>.
+# To skip SSM (e.g. a local test VM), pass db_settings as an extra var:
+#   -e '{"db_settings": {"host": "...", "port": "3306", "name": "capstone", "username": "...", "password": "..."}}'
+db_setting_keys: [host, port, name, username, password]

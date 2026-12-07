@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+[Unit]
+Description=web-app-flask (Flask API served by Gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ app_home }}
+EnvironmentFile={{ app_config_dir }}/app.env
+ExecStart={{ app_venv }}/bin/gunicorn \
+    --workers {{ gunicorn_workers }} \
+    --bind 0.0.0.0:{{ app_port }} \
+    --timeout {{ gunicorn_timeout }} \
+    --access-logfile - \
+    wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

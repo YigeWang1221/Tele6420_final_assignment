@@ -1,0 +1,100 @@
+# ---------- Python 3 and pip ----------
+# The yum module needs Python 2 bindings on Amazon Linux 2, so use the CLI instead.
+- name: Install Python 3.8 (amazon-linux-extras)
+  ansible.builtin.command: amazon-linux-extras install -y python3.8
+  args:
+    creates: "{{ app_python }}"
+
+# ---------- Application code ----------
+- name: Create service user
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    system: true
+    shell: /sbin/nologin
+    create_home: false
+
+- name: Create application directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0755"
+  loop:
+    - "{{ app_home }}"
+    - "{{ app_home }}/app"
+
+- name: Deploy Flask application code
+  ansible.builtin.copy:
+    src: "{{ app_src_dir }}/{{ item }}"
+    dest: "{{ app_home }}/{{ item }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0644"
+  loop:
+    - app/
+    - wsgi.py
+    - requirements.txt
+  notify: Restart web-app-flask
+
+- name: Install Python dependencies into a virtualenv
+  ansible.builtin.pip:
+    requirements: "{{ app_home }}/requirements.txt"
+    virtualenv: "{{ app_venv }}"
+    virtualenv_command: "{{ app_python }} -m venv"
+  notify: Restart web-app-flask
+
+# ---------- Configuration with DB credentials ----------
+- name: Read DB connection settings from SSM Parameter Store
+  ansible.builtin.command: >-
+    aws ssm get-parameter
+    --region {{ aws_region }}
+    --name {{ ssm_prefix }}/db/{{ item }}
+    --with-decryption
+    --query Parameter.Value
+    --output text
+  loop: "{{ db_setting_keys }}"
+  register: ssm_values
+  changed_when: false
+  no_log: true
+  when: db_settings is not defined
+
+- name: Collect DB settings
+  ansible.builtin.set_fact:
+    db_settings: "{{ dict(db_setting_keys | zip(ssm_values.results | map(attribute='stdout'))) }}"
+  no_log: true
+  when: db_settings is not defined
+
+- name: Create config directory
+  ansible.builtin.file:
+    path: "{{ app_config_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Template application config (contains DB credentials)
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: "{{ app_config_dir }}/app.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart web-app-flask
+
+# ---------- systemd ----------
+- name: Install systemd unit for Flask (Gunicorn)
+  ansible.builtin.template:
+    src: web-app-flask.service.j2
+    dest: /etc/systemd/system/{{ app_name }}.service
+    mode: "0644"
+  notify: Restart web-app-flask
+
+- name: Enable and start the Flask service
+  ansible.builtin.systemd:
+    name: "{{ app_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restarts
+  ansible.builtin.meta: flush_handlers

@@ -1,0 +1,25 @@
+# Pull mode: every Flask instance runs this on first boot via cloud-init
+# (terraform/modules/app_asg/templates/user_data.sh.tftpl):
+#
+#   ansible-pull -U <repo> -i localhost, ansible/local_app.yml -e "aws_region=... ssm_prefix=..."
+#
+# That is how instances added by scale-out get configured without anyone
+# running Ansible by hand.
+
+- name: Self-configure this application-tier instance
+  hosts: localhost
+  connection: local
+  become: true
+  roles:
+    - app
+    - db_init # idempotent: safe when several instances boot at the same time
+
+  post_tasks:
+    - name: Verify Flask answers its health check
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/healthz"
+        status_code: 200
+      register: health
+      retries: 10
+      delay: 3
+      until: health.status == 200

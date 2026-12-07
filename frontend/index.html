@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capstone Items</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Capstone Items</h1>
+    <p class="sub">Nginx &rarr; internal ALB &rarr; Flask Auto Scaling Group &rarr; RDS MySQL</p>
+
+    <button id="reload" type="button">Reload items</button>
+    <p id="status" role="status">Loading&hellip;</p>
+    <ul id="items"></ul>
+
+    <p class="meta">Served by Flask instance: <code id="served-by">-</code></p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

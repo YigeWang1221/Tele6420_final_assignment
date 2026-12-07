@@ -1,0 +1,5 @@
+- name: Restart web-app-flask
+  ansible.builtin.systemd:
+    name: "{{ app_name }}"
+    state: restarted
+    daemon_reload: true

@@ -1,0 +1,24 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+aws_region   = "us-east-1"
+# aws_profile = "dev"
+project_name = "capstone"
+
+# Your public IP, e.g. from `curl -s https://checkip.amazonaws.com`
+admin_cidr_blocks = ["203.0.113.10/32"]
+
+# Existing EC2 key pair in this region
+key_name = "capstone-key"
+
+# Public Git repo that contains this project (ansible-pull clones it on every new ASG instance)
+ansible_repo_url    = "https://github.com/<your-github-user>/<your-repo>.git"
+ansible_repo_branch = "main"
+
+# Scaling settings (spec: min 2 / max 6 / desired 2)
+asg_min_size         = 2
+asg_max_size         = 6
+asg_desired_capacity = 2
+scale_out_cpu_percent  = 8 # Flask is light; CSYE6225 data showed load stays in single-digit CPU
+scale_in_cpu_percent   = 3
+scale_out_eval_minutes = 2 # CPU > 8% for 2 min  -> +1 instance
+scale_in_eval_minutes  = 2 # CPU < 3% for 2 min  -> -1 instance
+scaling_cooldown       = 120

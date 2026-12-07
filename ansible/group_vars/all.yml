@@ -1,0 +1,9 @@
+# Shared by push mode (site.yml from your laptop) and pull mode (local_app.yml on ASG instances).
+
+# Amazon Linux 2: Python 3.8 is installed by user data. Its system python (2.7)
+# is too old for ansible-core >= 2.17, so always target 3.8.
+ansible_python_interpreter: /usr/bin/python3.8
+
+aws_region: us-east-1
+ssm_prefix: /capstone
+app_port: 5000

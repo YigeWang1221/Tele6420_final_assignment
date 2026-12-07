@@ -1,0 +1,11 @@
+# Static site source (on the controller); push mode copies it from this repo.
+frontend_src_dir: "{{ playbook_dir }}/../frontend"
+frontend_web_root: /usr/share/nginx/capstone
+
+# DNS name of the internal ALB in front of the Flask ASG. The generated
+# inventory sets it from `terraform output internal_alb_dns_name`.
+app_alb_dns: ""
+
+# Amazon-provided DNS. Nginx re-resolves the ALB name through it, because ALB IPs change.
+nginx_resolver: 169.254.169.253
+nginx_worker_connections: 1024

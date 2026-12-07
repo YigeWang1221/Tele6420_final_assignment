@@ -1,0 +1,3 @@
+# Reuses the app role's install: run after roles/app.
+db_init_app_home: /opt/web-app-flask
+db_init_env_file: /etc/web-app-flask/app.env

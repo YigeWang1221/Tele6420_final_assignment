@@ -1,0 +1,55 @@
+# {{ ansible_managed }}
+user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log warn;
+pid /run/nginx.pid;
+
+events {
+    worker_connections {{ nginx_worker_connections }};
+}
+
+http {
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+    log_format main '$remote_addr - [$time_local] "$request" $status $body_bytes_sent '
+                    'rt=$request_time upstream=$upstream_addr ust=$upstream_response_time '
+                    'xff="$http_x_forwarded_for"';
+    access_log /var/log/nginx/access.log main;
+    sendfile on;
+    keepalive_timeout 65;
+
+    # Resolve the internal ALB name at request time (its IPs change over time).
+    resolver {{ nginx_resolver }} valid=30s ipv6=off;
+
+    server {
+        listen 80 default_server;
+        server_name _;
+        root {{ frontend_web_root }};
+        index index.html;
+
+        # Public ALB target-group health check.
+        location = /nginx-health {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        # /api/<path> -> http://<internal ALB>/<path>   (e.g. /api/items -> /items)
+        location /api/ {
+            set $flask_alb "{{ app_alb_dns }}";
+            rewrite ^/api/(.*)$ /$1 break;
+            proxy_pass http://$flask_alb;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_connect_timeout 5s;
+            proxy_read_timeout 30s;
+        }
+
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    }
+}

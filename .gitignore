@@ -1,0 +1,30 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+terraform/terraform.tfvars
+terraform/backend.hcl
+# Keep the lock file: it pins provider versions
+!.terraform.lock.hcl
+
+# Ansible
+ansible/inventory/hosts.ini
+*.retry
+
+# Secrets
+*.pem
+*.key
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.db
+
+# OS
+.DS_Store

@@ -1,0 +1,26 @@
+#!/bin/bash
+# Rendered by Terraform (modules/app_asg). Runs once per instance via cloud-init.
+# Log: /var/log/capstone-bootstrap.log
+set -euo pipefail
+exec > >(tee -a /var/log/capstone-bootstrap.log) 2>&1
+
+echo "[bootstrap] installing Python 3.8, Git and Ansible dependencies"
+yum install -y git
+amazon-linux-extras install -y python3.8
+
+# Ansible lives in its own virtualenv. ansible-core 2.13 is the newest release
+# that still runs on Python 3.8 (the newest Python Amazon Linux 2 ships).
+python3.8 -m venv /opt/ansible
+/opt/ansible/bin/pip install --upgrade pip
+/opt/ansible/bin/pip install "ansible-core>=2.13,<2.14"
+
+echo "[bootstrap] running ansible-pull from ${ansible_repo_url} (${ansible_repo_branch})"
+/opt/ansible/bin/ansible-pull \
+  --url "${ansible_repo_url}" \
+  --checkout "${ansible_repo_branch}" \
+  --directory /opt/capstone-src \
+  --inventory "localhost," \
+  --extra-vars "aws_region=${aws_region} ssm_prefix=${ssm_prefix} app_port=${app_port}" \
+  "${ansible_playbook}"
+
+echo "[bootstrap] done"

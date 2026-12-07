@@ -1,0 +1,18 @@
+# Optional bonus role: create the tables and preload the items table.
+# `flask init-db` is idempotent (CREATE IF NOT EXISTS + insert only missing items),
+# so it is safe on every instance and on every run.
+- name: Create tables and preload items
+  ansible.builtin.shell: |
+    set -a
+    . {{ db_init_env_file }}
+    set +a
+    {{ db_init_app_home }}/venv/bin/flask --app wsgi init-db
+  args:
+    chdir: "{{ db_init_app_home }}"
+    executable: /bin/bash
+  register: init_db
+  changed_when: "'inserted 0 item(s)' not in init_db.stdout"
+
+- name: Show result
+  ansible.builtin.debug:
+    msg: "{{ init_db.stdout_lines | last }}"

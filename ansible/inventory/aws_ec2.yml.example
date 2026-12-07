@@ -1,0 +1,16 @@
+# Optional alternative to scripts/generate_inventory.py: query EC2 live by tag.
+# Needs: ansible-galaxy collection install amazon.aws  &&  pip install boto3 botocore
+# Rename to aws_ec2.yml, then: ansible-inventory -i inventory/aws_ec2.yml --graph
+plugin: amazon.aws.aws_ec2
+regions:
+  - us-east-1
+filters:
+  tag:Project: capstone
+  instance-state-name: running
+keyed_groups:
+  - key: tags.Role # "frontend" or "app" (set by Terraform)
+    separator: ""
+hostnames:
+  - private-ip-address
+compose:
+  ansible_host: public_ip_address | default(private_ip_address)

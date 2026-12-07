@@ -1,0 +1,34 @@
+# Push mode, run from your laptop after `terraform apply`:
+#   python3 scripts/generate_inventory.py --key ~/.ssh/capstone-key.pem
+#   cd ansible && ansible-playbook site.yml
+#
+# The app play is for the instances that exist right now (reached through the
+# Nginx bastion). Instances the ASG adds later configure themselves with
+# local_app.yml through ansible-pull, so this play is optional for them.
+
+- name: Configure frontend tier (Nginx)
+  hosts: frontend
+  become: true
+  roles:
+    - frontend
+
+- name: Configure application tier (Flask)
+  hosts: app
+  become: true
+  roles:
+    - app
+  tasks:
+    - name: Initialise the database once
+      ansible.builtin.include_role:
+        name: db_init
+      run_once: true
+
+  post_tasks:
+    - name: Verify Flask answers its health check
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/healthz"
+        status_code: 200
+      register: health
+      retries: 10
+      delay: 3
+      until: health.status == 200
