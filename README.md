@@ -19,7 +19,6 @@ Browser ──80──▶ Public ALB ──▶ Nginx EC2 (public subnet)
 web-app-flask/      Flask API (rewrite of the CSYE6225 Spring Boot webapp) + pytest suite
 frontend/           Static HTML/JS served by Nginx
 terraform/          Root module + 6 child modules (networking, security, alb, frontend, app_asg, database)
-  bootstrap/        One-time S3 bucket for remote state
 ansible/            site.yml (push), local_app.yml (ansible-pull), roles/{frontend,app,db_init}
 scripts/            generate_inventory.py, load_test.py, watch_scaling.sh
 docs/               Architecture document, reflection, evidence
@@ -46,19 +45,16 @@ curl http://127.0.0.1:5000/items
 ## 2. Provision with Terraform
 
 ```bash
-# one-time: state bucket
-cd terraform/bootstrap
-terraform init && terraform apply -var="bucket_name=<unique-bucket-name>"
-
-# main stack
-cd ..
-cp backend.hcl.example backend.hcl          # fill in the bucket
-cp terraform.tfvars.example terraform.tfvars # fill in IP, key pair, repo URL
-terraform init -backend-config=backend.hcl
+cd terraform
+cp terraform.tfvars.example terraform.tfvars # fill in profile, key pair, repo URL (SSH IP is auto-detected)
+terraform init
 terraform plan -out=tfplan | tee ../docs/evidence/terraform-plan.log
 terraform apply tfplan | tee ../docs/evidence/terraform-apply.log
 terraform output
 ```
+
+State is kept locally in `terraform/terraform.tfstate` (git-ignored: it holds the RDS password). Keep a backup copy
+until the stack is destroyed; without it Terraform can no longer manage or delete the resources.
 
 The Flask instances configure themselves: cloud-init installs Python 3.8, Git and Ansible, then runs
 `ansible-pull ... ansible/local_app.yml`. Progress is logged in `/var/log/capstone-bootstrap.log` on each instance.

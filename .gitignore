@@ -3,9 +3,9 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
 crash.log
 terraform/terraform.tfvars
-terraform/backend.hcl
 # Keep the lock file: it pins provider versions
 !.terraform.lock.hcl
 

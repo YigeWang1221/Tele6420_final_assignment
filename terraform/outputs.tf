@@ -43,6 +43,11 @@ output "ssm_parameter_prefix" {
   value       = local.ssm_prefix
 }
 
+output "admin_cidr_blocks" {
+  description = "Source CIDRs currently allowed to SSH to Nginx (auto-detected unless set)."
+  value       = local.admin_cidr_blocks
+}
+
 output "aws_region" {
   description = "Region the stack is deployed in."
   value       = var.aws_region

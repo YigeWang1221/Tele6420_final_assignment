@@ -42,8 +42,9 @@ variable "private_subnet_cidrs" {
 }
 
 variable "admin_cidr_blocks" {
-  description = "CIDRs allowed to SSH to the Nginx instance (your public IP /32)."
+  description = "CIDRs allowed to SSH to the Nginx instance. Leave empty to auto-detect your current public IP (/32) on every plan/apply."
   type        = list(string)
+  default     = []
 }
 
 # ---------- Compute ----------

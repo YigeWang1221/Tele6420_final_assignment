@@ -3,8 +3,9 @@ aws_region   = "us-east-1"
 # aws_profile = "dev"
 project_name = "capstone"
 
-# Your public IP, e.g. from `curl -s https://checkip.amazonaws.com`
-admin_cidr_blocks = ["203.0.113.10/32"]
+# SSH allow-list for the Nginx instance. Leave commented out to auto-detect
+# your current public IP on every plan/apply (re-apply after changing networks).
+# admin_cidr_blocks = ["203.0.113.10/32"]
 
 # Existing EC2 key pair in this region
 key_name = "capstone-key"
@@ -21,4 +22,4 @@ scale_out_cpu_percent  = 8 # Flask is light; CSYE6225 data showed load stays in 
 scale_in_cpu_percent   = 3
 scale_out_eval_minutes = 2 # CPU > 8% for 2 min  -> +1 instance
 scale_in_eval_minutes  = 2 # CPU < 3% for 2 min  -> -1 instance
-scaling_cooldown       = 120
+scaling_cooldown       = 60

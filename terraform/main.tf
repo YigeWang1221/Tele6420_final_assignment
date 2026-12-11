@@ -6,11 +6,31 @@ data "aws_ssm_parameter" "al2_ami" {
   name = var.ami_ssm_parameter
 }
 
+# Your current public IP, only looked up when admin_cidr_blocks is left empty.
+# Re-run `terraform apply` after changing networks to update the SSH rule.
+data "http" "my_ip" {
+  count = length(var.admin_cidr_blocks) == 0 ? 1 : 0
+  url   = "https://checkip.amazonaws.com"
+
+  lifecycle {
+    postcondition {
+      condition     = self.status_code == 200 && can(cidrhost("${trimspace(self.response_body)}/32", 0))
+      error_message = "Could not detect your public IP from checkip.amazonaws.com; set admin_cidr_blocks in terraform.tfvars instead."
+    }
+  }
+}
+
 locals {
   name       = var.project_name
   azs        = slice(data.aws_availability_zones.available.names, 0, 2)
   ami_id     = nonsensitive(data.aws_ssm_parameter.al2_ami.value)
   ssm_prefix = "/${var.project_name}"
+
+  admin_cidr_blocks = (
+    length(var.admin_cidr_blocks) > 0
+    ? var.admin_cidr_blocks
+    : ["${trimspace(data.http.my_ip[0].response_body)}/32"]
+  )
 }
 
 # VPC, 2 public + 2 private subnets, Internet Gateway, NAT Gateway, route tables.
@@ -30,7 +50,7 @@ module "security" {
 
   name              = local.name
   vpc_id            = module.networking.vpc_id
-  admin_cidr_blocks = var.admin_cidr_blocks
+  admin_cidr_blocks = local.admin_cidr_blocks
   app_port          = var.app_port
 }
 

@@ -38,7 +38,7 @@ flowchart LR
 | app_asg | | |
 | database | | |
 
-State management: <!-- S3 backend + native lock file, bootstrap config -->
+State management: <!-- local state file, git-ignored because it contains the RDS password; single operator so no locking needed; backed up manually -->
 
 ## 4. Ansible roles
 
